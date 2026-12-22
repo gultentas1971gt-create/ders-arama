@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Ebu Hanzala & Ebu Zeyd Hoca - Video Ders Arama</title>
+<title>Ebu Hanzala & Ebu Zeyd Hoca Arşivi</title>
 <style>
   body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: #0f172a; color: #f8fafc; margin: 0; padding: 16px; }
   .container { max-width: 750px; margin: 0 auto; }
@@ -28,7 +28,7 @@
 <body>
 <div class="container">
   <h1>🎬 Ebu Hanzala & Ebu Zeyd Hoca Arşivi</h1>
-  <div class="subtitle" id="info">Arşiv indiriliyor, lütfen birkaç saniye bekleyin...</div>
+  <div class="subtitle" id="info">Arşiv yükleniyor, lütfen bekleyin...</div>
   <div class="search-box">
     <input type="text" id="q" placeholder="Aranacak konu veya kelime..." onkeyup="if(event.key==='Enter') ara()">
     <button id="btn" onclick="ara()">Ara</button>
@@ -45,19 +45,6 @@ function trKucuk(s) {
   return s.replace(/İ/g, 'i').replace(/I/g, 'ı').toLowerCase();
 }
 
-function uygunHocaMi(baslik, metin) {
-  const b = trKucuk(baslik + " " + metin.slice(0, 300));
-  const yasakli = ["osman ünlü", "childish", "cübbeli", "nihat hatipoğlu", "kerem önder", "ihsan şenocak"];
-  for (let y of yasakli) {
-    if (b.includes(y)) return false;
-  }
-  const izinli = ["ebu hanzala", "halis bayancuk", "halis hoca", "ebu zeyd", "tevhid", "buluğul meram", "akide", "fetvalar", "hasbihal", "hasbihâl", "siyer", "tefsir", "menhec"];
-  for (let i of izinli) {
-    if (b.includes(i)) return true;
-  }
-  return false;
-}
-
 function getVideoId(url) {
   if (!url) return null;
   const m = url.match(/(?:v=|youtu\.be\/|embed\/)([a-zA-Z0-9_-]{11})/);
@@ -66,14 +53,14 @@ function getVideoId(url) {
 
 async function yukle() {
   try {
-    const res = await fetch("dersler.json.gz");
+    const res = await fetch("dersler.json.gz?v=" + Date.now());
     const ds = new DecompressionStream("gzip");
     const decompressed = res.body.pipeThrough(ds);
     const text = await new Response(decompressed).text();
     const data = JSON.parse(text);
-    parcalar = (data.parcalar || []).filter(p => uygunHocaMi(p.b || "", p.m || ""));
+    parcalar = data.parcalar || [];
     hazir = true;
-    document.getElementById("info").innerText = `Ebu Hanzala ve Ebu Zeyd Hoca arşivi aramaya hazır.`;
+    document.getElementById("info").innerText = `Toplam ${data.toplam} ders (Ebu Hanzala & Ebu Zeyd Hoca) hazır.`;
     if (document.getElementById("q").value.trim()) ara();
   } catch (e) {
     document.getElementById("info").innerText = "Yükleme hatası: " + e.message;
@@ -82,7 +69,7 @@ async function yukle() {
 
 function ara() {
   if (!hazir) {
-    document.getElementById("status").innerText = "Arşiv hâlâ yükleniyor, birkaç saniye sonra otomatik arayacak...";
+    document.getElementById("status").innerText = "Arşiv yükleniyor, birkaç saniye sonra otomatik arayacak...";
     return;
   }
   const hamSorgu = document.getElementById("q").value.trim();
