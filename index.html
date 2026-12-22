@@ -13,7 +13,6 @@
   input { flex: 1; padding: 14px; border-radius: 10px; border: 1px solid #334155; background: #1e293b; color: #fff; font-size: 1rem; outline: none; }
   input:focus { border-color: #38bdf8; }
   button { padding: 14px 20px; border-radius: 10px; border: none; background: #0284c7; color: #fff; font-weight: bold; font-size: 1rem; cursor: pointer; }
-  button:disabled { background: #475569; cursor: not-allowed; }
   .status { text-align: center; font-size: 0.9rem; color: #fbbf24; margin-bottom: 16px; }
   .card { background: #1e293b; border: 1px solid #334155; border-radius: 12px; padding: 16px; margin-bottom: 12px; }
   .card-header { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; margin-bottom: 12px; }
@@ -29,10 +28,10 @@
 <body>
 <div class="container">
   <h1>🎬 Sesli Ders Video Arama</h1>
-  <div class="subtitle" id="info">Arşiv yükleniyor, lütfen bekleyin...</div>
+  <div class="subtitle" id="info">Arşiv indiriliyor, lütfen birkaç saniye bekleyin...</div>
   <div class="search-box">
-    <input type="text" id="q" placeholder="Aranacak konu veya kelime..." disabled onkeyup="if(event.key==='Enter') ara()">
-    <button id="btn" onclick="ara()" disabled>Ara</button>
+    <input type="text" id="q" placeholder="Aranacak konu veya kelime..." onkeyup="if(event.key==='Enter') ara()">
+    <button id="btn" onclick="ara()">Ara</button>
   </div>
   <div class="status" id="status"></div>
   <div id="results"></div>
@@ -40,6 +39,7 @@
 
 <script>
 let parcalar = [];
+let hazir = false;
 
 function trKucuk(s) {
   return s.replace(/İ/g, 'i').replace(/I/g, 'ı').toLowerCase();
@@ -59,15 +59,19 @@ async function yukle() {
     const text = await new Response(decompressed).text();
     const data = JSON.parse(text);
     parcalar = data.parcalar || [];
+    hazir = true;
     document.getElementById("info").innerText = `Toplam ${data.toplam} ders videosu aramaya hazır.`;
-    document.getElementById("q").disabled = false;
-    document.getElementById("btn").disabled = false;
+    if (document.getElementById("q").value.trim()) ara();
   } catch (e) {
-    document.getElementById("info").innerText = "Arşiv yüklenirken hata oluştu: " + e.message;
+    document.getElementById("info").innerText = "Yükleme hatası: " + e.message;
   }
 }
 
 function ara() {
+  if (!hazir) {
+    document.getElementById("status").innerText = "Arşiv hâlâ yükleniyor, birkaç saniye sonra otomatik arayacak...";
+    return;
+  }
   const hamSorgu = document.getElementById("q").value.trim();
   if (!hamSorgu) return;
   const sorgu = trKucuk(hamSorgu);
@@ -122,7 +126,8 @@ function oynat(idx, vid) {
     box.innerHTML = "";
   } else {
     box.style.display = "block";
-    box.innerHTML = `<iframe src="https://youtube.com{vid}?autoplay=1" allow="autoplay; encrypted-media" allowfullscreen></iframe>`;
+    const ytBase = "https://" + "www.youtube" + ".com/embed/";
+    box.innerHTML = `<iframe src="${ytBase}${vid}?autoplay=1" allow="autoplay; encrypted-media" allowfullscreen></iframe>`;
   }
 }
 
