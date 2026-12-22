@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Tevhid Ders Arşivi - Kelime ve Kaynak Arama</title>
+<style>
+  body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: #0f172a; color: #f8fafc; margin: 0; padding: 16px; }
+  .container { max-width: 800px; margin: 0 auto; }
+  h1 { text-align: center; font-size: 1.5rem; color: #38bdf8; margin-bottom: 6px; }
+  .subtitle { text-align: center; font-size: 0.9rem; color: #94a3b8; margin-bottom: 20px; }
+  .search-box { display: flex; gap: 8px; margin-bottom: 16px; }
+  input { flex: 1; padding: 14px; border-radius: 10px; border: 1px solid #334155; background: #1e293b; color: #fff; font-size: 1rem; outline: none; }
+  input:focus { border-color: #38bdf8; }
+  button { padding: 14px 20px; border-radius: 10px; border: none; background: #0284c7; color: #fff; font-weight: bold; font-size: 1rem; cursor: pointer; }
+  button:disabled { background: #475569; cursor: not-allowed; }
+  .status { text-align: center; font-size: 0.9rem; color: #fbbf24; margin-bottom: 16px; }
+  .card { background: #1e293b; border: 1px solid #334155; border-radius: 12px; padding: 16px; margin-bottom: 14px; }
+  .card-title { font-weight: bold; color: #38bdf8; font-size: 1.05rem; margin-bottom: 8px; }
+  .card-text { font-size: 0.95rem; line-height: 1.6; color: #e2e8f0; margin-bottom: 12px; }
+  mark { background: #fde047; color: #0f172a; padding: 1px 4px; border-radius: 4px; font-weight: bold; }
+  .yt-btn { display: inline-block; background: #dc2626; color: #fff; text-decoration: none; padding: 8px 14px; border-radius: 8px; font-size: 0.85rem; font-weight: bold; }
+</style>
+</head>
+<body>
+<div class="container">
+  <h1>📚 Sesli Ders Metin Arşivi</h1>
+  <div class="subtitle" id="info">Arşiv veritabanı indiriliyor, lütfen bekleyin...</div>
+  <div class="search-box">
+    <input type="text" id="q" placeholder="Aranacak kelime veya kavram..." disabled onkeyup="if(event.key==='Enter') ara()">
+    <button id="btn" onclick="ara()" disabled>Ara</button>
+  </div>
+  <div class="status" id="status"></div>
+  <div id="results"></div>
+</div>
+
+<script>
+let parcalar = [];
+
+function trKucuk(s) {
+  return s.replace(/İ/g, 'i').replace(/I/g, 'ı').toLowerCase();
+}
+
+async function yukle() {
+  try {
+    const res = await fetch("dersler.json.gz");
+    const ds = new DecompressionStream("gzip");
+    const decompressed = res.body.pipeThrough(ds);
+    const text = await new Response(decompressed).text();
+    const data = JSON.parse(text);
+    parcalar = data.parcalar || [];
+    document.getElementById("info").innerText = `Toplam ${data.toplam} ders (${parcalar.length} bölüm) aramaya hazır.`;
+    document.getElementById("q").disabled = false;
+    document.getElementById("btn").disabled = false;
+  } catch (e) {
+    document.getElementById("info").innerText = "Arşiv yüklenirken hata oluştu: " + e.message;
+  }
+}
+
+function ara() {
+  const hamSorgu = document.getElementById("q").value.trim();
+  if (!hamSorgu) return;
+  const sorgu = trKucuk(hamSorgu);
+  const resDiv = document.getElementById("results");
+  resDiv.innerHTML = "";
+
+  const eslesenler = [];
+  for (let i = 0; i < parcalar.length; i++) {
+    const b = parcalar[i].b || "";
+    const m = parcalar[i].m || "";
+    if (trKucuk(m).includes(sorgu) || trKucuk(b).includes(sorgu)) {
+      eslesenler.push(parcalar[i]);
+    }
+  }
+
+  document.getElementById("status").innerText = `"${hamSorgu}" için ${eslesenler.length} sonuç bulundu` + (eslesenler.length > 50 ? " (ilk 50 sonuç gösteriliyor)" : "");
+
+  eslesenler.slice(0, 50).forEach(item => {
+    const baslikHam = item.b || "Başlıksız Ders";
+    const idMatch = baslikHam.match(/_([a-zA-Z0-9_-]{11})$/);
+    const ytLink = idMatch ? `https://youtube.com{idMatch[1]}` : null;
+    const temizBaslik = baslikHam.replace(/_[a-zA-Z0-9_-]{11}$/, "");
+
+    let metin = (item.m || "").split("====================").pop().trim();
+    const idx = trKucuk(metin).indexOf(sorgu);
+    if (idx !== -1) {
+      const start = Math.max(0, idx - 140);
+      const end = Math.min(metin.length, idx + hamSorgu.length + 220);
+      metin = (start > 0 ? "..." : "") + metin.slice(start, end) + (end < metin.length ? "..." : "");
+    } else {
+      metin = metin.slice(0, 300) + "...";
+    }
+
+    const regex = new RegExp(`(${hamSorgu.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')})`, 'gi');
+    const vurguluMetin = metin.replace(regex, '<mark>$1</mark>');
+
+    const card = document.createElement("div");
+    card.className = "card";
+    card.innerHTML = `
+      <div class="card-title">${temizBaslik}</div>
+      <div class="card-text">${vurguluMetin}</div>
+      ${ytLink ? `<a class="yt-btn" href="${ytLink}" target="_blank">▶ YouTube'da İzle</a>` : ''}
+    `;
+    resDiv.appendChild(card);
+  });
+}
+
+yukle();
+</script>
+</body>
+</html>
