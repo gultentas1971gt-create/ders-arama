@@ -3,11 +3,11 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Sesli Ders Video Arama</title>
+<title>Ebu Hanzala & Ebu Zeyd Hoca - Video Ders Arama</title>
 <style>
   body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: #0f172a; color: #f8fafc; margin: 0; padding: 16px; }
   .container { max-width: 750px; margin: 0 auto; }
-  h1 { text-align: center; font-size: 1.5rem; color: #38bdf8; margin-bottom: 6px; }
+  h1 { text-align: center; font-size: 1.45rem; color: #38bdf8; margin-bottom: 6px; }
   .subtitle { text-align: center; font-size: 0.9rem; color: #94a3b8; margin-bottom: 20px; }
   .search-box { display: flex; gap: 8px; margin-bottom: 16px; }
   input { flex: 1; padding: 14px; border-radius: 10px; border: 1px solid #334155; background: #1e293b; color: #fff; font-size: 1rem; outline: none; }
@@ -19,7 +19,7 @@
   .card-title { font-weight: bold; color: #f8fafc; font-size: 1.05rem; line-height: 1.4; }
   .badge { background: #0f172a; color: #38bdf8; border: 1px solid #334155; padding: 4px 10px; border-radius: 20px; font-size: 0.78rem; white-space: nowrap; }
   .actions { display: flex; gap: 10px; flex-wrap: wrap; }
-  .play-btn { background: #dc2626; color: #fff; border: none; padding: 10px 16px; border-radius: 8px; font-size: 0.9rem; font-weight: bold; cursor: pointer; }
+  .play-btn { background: #dc2626; color: #fff; border: none; padding: 10px 16px; border-radius: 8px; font-size: 0.9rem; font-weight: bold; cursor: pointer; text-decoration: none; display: inline-block; }
   .yt-link { background: #334155; color: #e2e8f0; text-decoration: none; padding: 10px 14px; border-radius: 8px; font-size: 0.85rem; }
   .player-box { margin-top: 12px; border-radius: 10px; overflow: hidden; display: none; }
   iframe { width: 100%; height: 220px; border: none; border-radius: 10px; }
@@ -27,7 +27,7 @@
 </head>
 <body>
 <div class="container">
-  <h1>🎬 Sesli Ders Video Arama</h1>
+  <h1>🎬 Ebu Hanzala & Ebu Zeyd Hoca Arşivi</h1>
   <div class="subtitle" id="info">Arşiv indiriliyor, lütfen birkaç saniye bekleyin...</div>
   <div class="search-box">
     <input type="text" id="q" placeholder="Aranacak konu veya kelime..." onkeyup="if(event.key==='Enter') ara()">
@@ -45,6 +45,19 @@ function trKucuk(s) {
   return s.replace(/İ/g, 'i').replace(/I/g, 'ı').toLowerCase();
 }
 
+function uygunHocaMi(baslik, metin) {
+  const b = trKucuk(baslik + " " + metin.slice(0, 300));
+  const yasakli = ["osman ünlü", "childish", "cübbeli", "nihat hatipoğlu", "kerem önder", "ihsan şenocak"];
+  for (let y of yasakli) {
+    if (b.includes(y)) return false;
+  }
+  const izinli = ["ebu hanzala", "halis bayancuk", "halis hoca", "ebu zeyd", "tevhid", "buluğul meram", "akide", "fetvalar", "hasbihal", "hasbihâl", "siyer", "tefsir", "menhec"];
+  for (let i of izinli) {
+    if (b.includes(i)) return true;
+  }
+  return false;
+}
+
 function getVideoId(url) {
   if (!url) return null;
   const m = url.match(/(?:v=|youtu\.be\/|embed\/)([a-zA-Z0-9_-]{11})/);
@@ -58,9 +71,9 @@ async function yukle() {
     const decompressed = res.body.pipeThrough(ds);
     const text = await new Response(decompressed).text();
     const data = JSON.parse(text);
-    parcalar = data.parcalar || [];
+    parcalar = (data.parcalar || []).filter(p => uygunHocaMi(p.b || "", p.m || ""));
     hazir = true;
-    document.getElementById("info").innerText = `Toplam ${data.toplam} ders videosu aramaya hazır.`;
+    document.getElementById("info").innerText = `Ebu Hanzala ve Ebu Zeyd Hoca arşivi aramaya hazır.`;
     if (document.getElementById("q").value.trim()) ara();
   } catch (e) {
     document.getElementById("info").innerText = "Yükleme hatası: " + e.message;
@@ -100,8 +113,11 @@ function ara() {
 
   document.getElementById("status").innerText = `"${hamSorgu}" konusu ${siraliDersler.length} derste bulundu` + (siraliDersler.length > 50 ? " (en ilgili ilk 50 ders)" : "");
 
+  const ytAramaBase = "https://" + "www.youtube" + ".com/results?search_query=";
+
   siraliDersler.slice(0, 50).forEach((ders, idx) => {
     const vid = getVideoId(ders.link);
+    const aramaLinki = ytAramaBase + encodeURIComponent(ders.baslik);
     const card = document.createElement("div");
     card.className = "card";
     card.innerHTML = `
@@ -110,8 +126,8 @@ function ara() {
         <div class="badge">${ders.adet} kez geçiyor</div>
       </div>
       <div class="actions">
-        ${vid ? `<button class="play-btn" onclick="oynat(${idx}, '${vid}')">▶ Videoyu Aç / Dinle</button>` : ''}
-        ${ders.link ? `<a class="yt-link" href="${ders.link}" target="_blank">YouTube'da Aç ↗</a>` : ''}
+        ${vid ? `<button class="play-btn" onclick="oynat(${idx}, '${vid}')">▶ Videoyu Aç / Dinle</button>` : `<a class="play-btn" href="${ders.link || aramaLinki}" target="_blank">▶ Dersi Aç / Dinle</a>`}
+        ${vid ? `<a class="yt-link" href="${ders.link}" target="_blank">YouTube'da Aç ↗</a>` : ''}
       </div>
       ${vid ? `<div class="player-box" id="player-${idx}"></div>` : ''}
     `;
